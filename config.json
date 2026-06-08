@@ -1,0 +1,6 @@
+{
+  "password": "chef123",
+  "dingTalkWebhook": "https://oapi.dingtalk.com/robot/send?access_token=79f2c2310bb00611c37dcce3eac6c8210b64e894722c5a77f7da8d1195915399",
+  "dingTalkSecret": "",
+  "restaurantName": "公司食堂"
+}

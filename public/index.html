@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>公司食堂菜单</title>
+  <style>
+    :root {
+      --primary: #FF6B35;
+      --primary-dark: #E85A24;
+      --primary-light: #FFF0EA;
+      --success: #27AE60;
+      --danger: #E74C3C;
+      --gray: #95A5A6;
+      --gray-light: #ECF0F1;
+      --text: #2C3E50;
+      --text-light: #7F8C8D;
+      --white: #FFFFFF;
+      --border: #E8ECF0;
+      --shadow: 0 2px 12px rgba(0,0,0,0.08);
+      --shadow-lg: 0 8px 30px rgba(0,0,0,0.12);
+      --radius: 16px;
+      --radius-sm: 10px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+      background: #F5F7FA;
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ===== 顶部 ===== */
+    .header {
+      background: linear-gradient(135deg, var(--primary) 0%, #FF9A56 100%);
+      color: white;
+      padding: 20px 16px 24px;
+      position: sticky; top: 0; z-index: 100;
+      box-shadow: 0 2px 20px rgba(255,107,53,0.3);
+    }
+    .header-top { display: flex; align-items: center; justify-content: space-between; }
+    .header h1 { font-size: 20px; font-weight: 700; letter-spacing: 0.5px; }
+    .header .subtitle { font-size: 12px; opacity: 0.85; margin-top: 2px; }
+    .chef-btn {
+      background: rgba(255,255,255,0.25);
+      border: 1.5px solid rgba(255,255,255,0.5);
+      color: white;
+      padding: 7px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-weight: 600;
+    }
+    .chef-btn:active { background: rgba(255,255,255,0.4); transform: scale(0.96); }
+
+    /* 周切换 tab */
+    .week-info {
+      margin-top: 14px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .week-dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.8); }
+    .updated-time { font-size: 11px; opacity: 0.8; margin-left: auto; }
+
+    /* ===== 主体 ===== */
+    .main { padding: 16px; padding-bottom: 80px; }
+
+    /* 今日卡片 */
+    .today-card {
+      background: white;
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+      margin-bottom: 20px;
+      border: 2px solid var(--primary);
+    }
+    .today-header {
+      background: linear-gradient(135deg, var(--primary) 0%, #FF9A56 100%);
+      color: white;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .today-header .day-name { font-size: 18px; font-weight: 700; }
+    .today-header .today-badge {
+      background: rgba(255,255,255,0.25);
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .today-header .lunch-time { font-size: 12px; opacity: 0.9; margin-top: 2px; }
+    .today-body { padding: 16px 18px; }
+
+    /* 休息状态 */
+    .closed-banner {
+      text-align: center;
+      padding: 30px 20px;
+      color: var(--gray);
+    }
+    .closed-banner .closed-icon { font-size: 48px; margin-bottom: 10px; }
+    .closed-banner p { font-size: 16px; font-weight: 600; color: var(--text-light); }
+    .closed-banner .note { font-size: 13px; margin-top: 6px; }
+
+    /* 菜品列表 */
+    .dish-list { display: flex; flex-direction: column; gap: 10px; }
+    .dish-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--gray-light);
+      border-radius: var(--radius-sm);
+    }
+    .dish-icon { font-size: 20px; flex-shrink: 0; margin-top: 1px; }
+    .dish-info {}
+    .dish-label { font-size: 11px; color: var(--text-light); font-weight: 500; margin-bottom: 2px; }
+    .dish-value { font-size: 15px; font-weight: 600; color: var(--text); line-height: 1.4; }
+    .dish-note {
+      margin-top: 10px;
+      padding: 8px 12px;
+      background: #FFF8E1;
+      border-left: 3px solid #FFB300;
+      border-radius: 0 8px 8px 0;
+      font-size: 13px;
+      color: #6D4C0F;
+    }
+
+    /* ===== 本周其他天 ===== */
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-light);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+      padding-left: 2px;
+    }
+    .week-grid { display: flex; flex-direction: column; gap: 10px; }
+    .day-card {
+      background: white;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .day-card:active { transform: scale(0.98); }
+    .day-card-header {
+      display: flex;
+      align-items: center;
+      padding: 12px 16px;
+      gap: 12px;
+    }
+    .day-card-name { font-size: 15px; font-weight: 700; min-width: 36px; }
+    .day-card-date { font-size: 12px; color: var(--text-light); }
+    .day-card-status {
+      margin-left: auto;
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 10px;
+      font-weight: 600;
+    }
+    .status-open { background: #E8F8EE; color: var(--success); }
+    .status-closed { background: #FEE; color: var(--danger); }
+    .day-card-preview {
+      padding: 0 16px 12px;
+      font-size: 13px;
+      color: var(--text-light);
+      line-height: 1.6;
+    }
+    .day-card-expanded {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      display: none;
+    }
+    .day-card.expanded .day-card-expanded { display: block; }
+    .expand-icon { font-size: 12px; color: var(--gray); margin-left: 4px; transition: transform 0.2s; }
+    .day-card.expanded .expand-icon { transform: rotate(180deg); }
+    .mini-dish { font-size: 13px; color: var(--text); padding: 4px 0; border-bottom: 1px solid var(--border); }
+    .mini-dish:last-child { border-bottom: none; }
+    .mini-dish span { color: var(--text-light); font-size: 12px; margin-right: 6px; }
+
+    /* ===== 底部厨师入口 ===== */
+    .fab-area {
+      position: fixed;
+      bottom: 24px;
+      right: 20px;
+      z-index: 200;
+    }
+    .fab {
+      width: 54px; height: 54px;
+      background: linear-gradient(135deg, var(--primary), #FF9A56);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 20px rgba(255,107,53,0.5);
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 24px;
+    }
+    .fab:active { transform: scale(0.9); }
+
+    /* ===== 弹窗通用 ===== */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 300;
+      background: rgba(0,0,0,0.5);
+      display: none; align-items: flex-end;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal-sheet {
+      background: white;
+      border-radius: 20px 20px 0 0;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px 16px 40px;
+      animation: slideUp 0.3s ease;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .modal-handle {
+      width: 36px; height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin: 0 auto 20px;
+    }
+    .modal-title {
+      font-size: 18px; font-weight: 700;
+      margin-bottom: 20px;
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    /* ===== 密码弹窗 ===== */
+    .pin-modal .modal-sheet { max-height: 50vh; }
+    .pin-input-wrap { position: relative; margin-bottom: 16px; }
+    .pin-input {
+      width: 100%;
+      padding: 14px 16px;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 16px;
+      outline: none;
+      transition: border-color 0.2s;
+      letter-spacing: 3px;
+    }
+    .pin-input:focus { border-color: var(--primary); }
+    .pin-input.error { border-color: var(--danger); }
+    .pin-error { color: var(--danger); font-size: 13px; margin-top: -10px; margin-bottom: 12px; }
+
+    /* ===== 表单 ===== */
+    .form-section { margin-bottom: 24px; }
+    .form-section-title {
+      font-size: 15px; font-weight: 700;
+      color: var(--text);
+      padding: 10px 0 8px;
+      border-bottom: 2px solid var(--primary-light);
+      margin-bottom: 14px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .day-tabs {
+      display: flex; gap: 8px;
+      overflow-x: auto; padding-bottom: 4px;
+      margin-bottom: 16px;
+      scrollbar-width: none;
+    }
+    .day-tabs::-webkit-scrollbar { display: none; }
+    .day-tab {
+      flex-shrink: 0;
+      padding: 8px 16px;
+      border-radius: 20px;
+      border: 2px solid var(--border);
+      font-size: 13px; font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      background: white;
+      color: var(--text-light);
+    }
+    .day-tab.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: white;
+    }
+    .day-tab.closed-tab { border-color: #fcc; color: var(--danger); }
+    .day-tab.active.closed-tab { background: var(--danger); border-color: var(--danger); color: white; }
+
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 16px;
+      background: var(--gray-light);
+      border-radius: var(--radius-sm);
+      margin-bottom: 14px;
+    }
+    .toggle-label { font-size: 15px; font-weight: 600; }
+    .toggle-switch {
+      position: relative; width: 52px; height: 28px;
+    }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider {
+      position: absolute; inset: 0;
+      background: #ccc;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .toggle-slider:before {
+      content: '';
+      position: absolute;
+      width: 22px; height: 22px;
+      left: 3px; bottom: 3px;
+      background: white;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+    input:checked + .toggle-slider { background: var(--success); }
+    input:checked + .toggle-slider:before { transform: translateX(24px); }
+
+    .form-group { margin-bottom: 14px; }
+    .form-label {
+      font-size: 13px; font-weight: 600; color: var(--text-light);
+      margin-bottom: 6px; display: flex; align-items: center; gap: 4px;
+    }
+    .form-input, .form-textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 15px; color: var(--text);
+      outline: none;
+      transition: border-color 0.2s;
+      background: white;
+      font-family: inherit;
+    }
+    .form-input:focus, .form-textarea:focus { border-color: var(--primary); }
+    .form-textarea { resize: none; height: 80px; }
+
+    /* ===== 按钮 ===== */
+    .btn {
+      display: block; width: 100%;
+      padding: 15px;
+      border: none; border-radius: var(--radius-sm);
+      font-size: 16px; font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 1px;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), #FF9A56);
+      color: white;
+      box-shadow: 0 4px 15px rgba(255,107,53,0.4);
+    }
+    .btn-outline {
+      background: white;
+      color: var(--text-light);
+      border: 1.5px solid var(--border);
+    }
+    .btn-small {
+      display: inline-block; width: auto;
+      padding: 8px 16px;
+      font-size: 13px;
+    }
+    .btn-row { display: flex; gap: 10px; margin-top: 10px; }
+    .btn-row .btn { flex: 1; }
+
+    /* 设置区域 */
+    .settings-section {
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+    .settings-title {
+      font-size: 14px; font-weight: 700; color: var(--text-light);
+      margin-bottom: 14px;
+    }
+
+    /* 空状态 */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-light);
+    }
+    .empty-state .empty-icon { font-size: 64px; margin-bottom: 16px; }
+    .empty-state h3 { font-size: 18px; font-weight: 700; margin-bottom: 8px; color: var(--text); }
+    .empty-state p { font-size: 14px; line-height: 1.6; }
+
+    /* toast */
+    .toast {
+      position: fixed; top: 80px; left: 50%; transform: translateX(-50%) translateY(-20px);
+      background: rgba(0,0,0,0.8);
+      color: white; padding: 10px 20px;
+      border-radius: 20px; font-size: 14px;
+      opacity: 0; transition: all 0.3s; z-index: 9999;
+      pointer-events: none; white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* loading */
+    .loading {
+      text-align: center; padding: 40px;
+      color: var(--text-light); font-size: 15px;
+    }
+    .spinner {
+      width: 32px; height: 32px;
+      border: 3px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 12px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* 保存中 */
+    .saving-overlay {
+      position: fixed; inset: 0; z-index: 9998;
+      background: rgba(255,255,255,0.7);
+      display: none; align-items: center; justify-content: center;
+    }
+    .saving-overlay.show { display: flex; }
+    .saving-box {
+      background: white;
+      border-radius: var(--radius);
+      padding: 30px 40px;
+      text-align: center;
+      box-shadow: var(--shadow-lg);
+    }
+    .saving-box p { font-size: 15px; font-weight: 600; color: var(--text); margin-top: 12px; }
+  </style>
+</head>
+<body>
+
+<!-- ===== Toast ===== -->
+<div class="toast" id="toast"></div>
+
+<!-- ===== 保存中 ===== -->
+<div class="saving-overlay" id="savingOverlay">
+  <div class="saving-box">
+    <div class="spinner"></div>
+    <p>正在保存并通知员工…</p>
+  </div>
+</div>
+
+<!-- ===== Header ===== -->
+<div class="header">
+  <div class="header-top">
+    <div>
+      <h1 id="restaurantTitle">🍽️ 公司食堂</h1>
+      <div class="subtitle">员工午餐菜单</div>
+    </div>
+    <button class="chef-btn" onclick="openChefLogin()">👨‍🍳 厨师</button>
+  </div>
+  <div class="week-info">
+    <div class="week-dot"></div>
+    <span id="weekLabel">本周菜单</span>
+    <span class="updated-time" id="updatedTimeLabel"></span>
+  </div>
+</div>
+
+<!-- ===== 主体内容 ===== -->
+<div class="main" id="mainContent">
+  <div class="loading">
+    <div class="spinner"></div>
+    <p>加载菜单中…</p>
+  </div>
+</div>
+
+<!-- ===== 悬浮按钮 ===== -->
+<div class="fab-area">
+  <div class="fab" onclick="openChefLogin()" title="厨师入口">👨‍🍳</div>
+</div>
+
+<!-- ===== 密码验证弹窗 ===== -->
+<div class="modal-overlay pin-modal" id="pinModal" onclick="closePinModal(event)">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">🔐 厨师入口</div>
+    <div class="form-group">
+      <div class="form-label">请输入厨师密码</div>
+      <div class="pin-input-wrap">
+        <input type="password" class="pin-input" id="pinInput"
+          placeholder="输入密码" maxlength="20"
+          onkeydown="if(event.key==='Enter')verifyPin()" />
+      </div>
+      <div class="pin-error" id="pinError" style="display:none">密码错误，请重试</div>
+    </div>
+    <button class="btn btn-primary" onclick="verifyPin()">进入编辑模式</button>
+    <button class="btn btn-outline" style="margin-top:10px" onclick="closePinModal()">取消</button>
+  </div>
+</div>
+
+<!-- ===== 厨师编辑弹窗 ===== -->
+<div class="modal-overlay" id="chefModal" onclick="closeChefModal(event)">
+  <div class="modal-sheet" style="max-height:92vh">
+    <div class="modal-handle"></div>
+    <div class="modal-title">👨‍🍳 编辑本周菜单</div>
+
+    <!-- 天选择 -->
+    <div class="day-tabs" id="dayTabs"></div>
+
+    <!-- 每天内容 -->
+    <div id="dayEditors"></div>
+
+    <!-- 保存按钮 -->
+    <div class="btn-row" style="margin-top:20px">
+      <button class="btn btn-outline" onclick="closeChefModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveMenu()">💾 保存并通知</button>
+    </div>
+
+    <!-- 设置区域 -->
+    <div class="settings-section">
+      <div class="settings-title">⚙️ 系统设置</div>
+      <div class="form-group">
+        <div class="form-label">🏷️ 食堂名称</div>
+        <input type="text" class="form-input" id="settingName" placeholder="如：公司食堂、XX楼餐厅" />
+      </div>
+      <div class="form-group">
+        <div class="form-label">🔔 钉钉群 Webhook 地址</div>
+        <input type="url" class="form-input" id="settingWebhook"
+          placeholder="https://oapi.dingtalk.com/robot/send?access_token=..." />
+        <div style="font-size:12px;color:var(--text-light);margin-top:4px">
+          保存菜单时自动通知钉钉群。<a href="#" onclick="showWebhookHelp();return false" style="color:var(--primary)">如何获取？</a>
+        </div>
+      </div>
+      <div class="form-group">
+        <div class="form-label">🔑 修改厨师密码</div>
+        <input type="password" class="form-input" id="settingPassword" placeholder="留空则不修改" maxlength="20" />
+      </div>
+      <button class="btn btn-outline btn-small" onclick="saveSettings()" style="display:inline-block;width:auto;padding:10px 24px">保存设置</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Webhook 帮助弹窗 ===== -->
+<div class="modal-overlay" id="webhookModal" onclick="closeWebhookModal(event)">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">📖 如何获取钉钉 Webhook</div>
+    <div style="font-size:14px;line-height:2;color:var(--text)">
+      <p style="font-weight:700;margin-bottom:8px">操作步骤：</p>
+      <p>① 打开钉钉，进入要接收通知的 <strong>群聊</strong></p>
+      <p>② 点击右上角 <strong>「…」→ 智能群助手</strong></p>
+      <p>③ 点击 <strong>「添加机器人」→ 自定义」</strong></p>
+      <p>④ 设置机器人名称（如：食堂菜单），安全设置选 <strong>「自定义关键词」</strong>，填入：<code style="background:#f0f0f0;padding:2px 6px;border-radius:4px">菜单</code></p>
+      <p>⑤ 点完成，复制 <strong>Webhook 地址</strong> 粘贴到上方输入框</p>
+    </div>
+    <button class="btn btn-primary" style="margin-top:20px" onclick="closeWebhookModal()">明白了</button>
+  </div>
+</div>
+
+<script>
+// ===== 状态 =====
+let menuData = null;
+let verifiedPassword = '';
+let activeDayIndex = 0;
+const DAY_KEYS = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
+const DAY_LABELS = ['周一','周二','周三','周四','周五','周六','周日'];
+const ICONS = { staple:'🍚', meat:'🥩', vegetable:'🥦', soup:'🍲', other:'➕' };
+const FIELD_LABELS = { staple:'主食', meat:'荤菜', vegetable:'素菜', soup:'汤品', other:'其他' };
+
+// ===== 初始化 =====
+window.onload = async function() {
+  await loadPublicConfig();
+  await loadMenu();
+};
+
+async function loadPublicConfig() {
+  try {
+    const r = await fetch('/api/public-config');
+    const cfg = await r.json();
+    if (cfg.restaurantName) {
+      document.getElementById('restaurantTitle').textContent = '🍽️ ' + cfg.restaurantName;
+      document.title = cfg.restaurantName + ' · 本周菜单';
+    }
+  } catch(e) {}
+}
+
+async function loadMenu() {
+  const el = document.getElementById('mainContent');
+  try {
+    const r = await fetch('/api/menu');
+    menuData = await r.json();
+    updateWeekLabel();
+    renderEmployeeView();
+  } catch(e) {
+    el.innerHTML = `<div class="empty-state">
+      <div class="empty-icon">😵</div>
+      <h3>加载失败</h3>
+      <p>请检查网络后刷新页面</p>
+    </div>`;
+  }
+}
+
+function updateWeekLabel() {
+  const el = document.getElementById('weekLabel');
+  const timeEl = document.getElementById('updatedTimeLabel');
+  if (!menuData) return;
+  // 解析周号
+  const w = menuData.weekId ? menuData.weekId.split('-W')[1] : '';
+  el.textContent = `第 ${w} 周菜单`;
+  if (menuData.updatedAt) {
+    const d = new Date(menuData.updatedAt);
+    timeEl.textContent = `${d.getMonth()+1}/${d.getDate()} 更新`;
+  }
+}
+
+// ===== 员工视图 =====
+function renderEmployeeView() {
+  const el = document.getElementById('mainContent');
+  if (!menuData || menuData.isEmpty) {
+    el.innerHTML = `<div class="empty-state">
+      <div class="empty-icon">🥘</div>
+      <h3>本周菜单还未发布</h3>
+      <p>厨师还未更新本周菜单，请稍后再看</p>
+    </div>`;
+    return;
+  }
+  const today = new Date().toISOString().split('T')[0];
+  // 将 JS getDay()（0=周日,1=周一…6=周六）映射到 DAY_KEYS 索引
+  const jsDayToIndex = [6, 0, 1, 2, 3, 4, 5]; // 周日→6，周一→0…周六→5
+  const todayIndex = jsDayToIndex[new Date().getDay()];
+  const todayKey = DAY_KEYS[todayIndex];
+  const todayData = menuData.days[todayKey];
+  let html = '';
+
+  // 今日卡片
+  if (todayData) {
+    html += renderTodayCard(todayData, today);
+  }
+
+  // 本周其他天
+  const otherDays = DAY_KEYS.filter(k => k !== todayKey && menuData.days[k]);
+  if (otherDays.length > 0) {
+    html += `<div class="section-title" style="margin-top:8px">本周其他安排</div><div class="week-grid">`;
+    otherDays.forEach(k => {
+      html += renderDayCard(menuData.days[k], k);
+    });
+    html += `</div>`;
+  }
+
+  el.innerHTML = html;
+}
+
+function renderTodayCard(d, today) {
+  let bodyHtml = '';
+  if (!d.isOpen) {
+    bodyHtml = `<div class="closed-banner">
+      <div class="closed-icon">😴</div>
+      <p>今日食堂休息</p>
+      ${d.note ? `<div class="note">${d.note}</div>` : ''}
+    </div>`;
+  } else {
+    bodyHtml = `<div class="dish-list">`;
+    ['staple','meat','vegetable','soup','other'].forEach(f => {
+      if (d.dishes[f]) {
+        bodyHtml += `<div class="dish-item">
+          <div class="dish-icon">${ICONS[f]}</div>
+          <div class="dish-info">
+            <div class="dish-label">${FIELD_LABELS[f]}</div>
+            <div class="dish-value">${d.dishes[f]}</div>
+          </div>
+        </div>`;
+      }
+    });
+    bodyHtml += `</div>`;
+    if (d.note) bodyHtml += `<div class="dish-note">📝 ${d.note}</div>`;
+  }
+
+  return `<div class="today-card">
+    <div class="today-header">
+      <div>
+        <div class="day-name">${d.label}・${d.isOpen ? '供餐' : '休息'}</div>
+        <div class="lunch-time">${d.isOpen ? '⏰ 午餐 ' + d.lunchTime : ''}</div>
+      </div>
+      <div class="today-badge">今天</div>
+    </div>
+    <div class="today-body">${bodyHtml}</div>
+  </div>`;
+}
+
+function renderDayCard(d, key) {
+  const status = d.isOpen
+    ? `<span class="day-card-status status-open">供餐</span>`
+    : `<span class="day-card-status status-closed">休息</span>`;
+  let preview = '';
+  if (d.isOpen) {
+    const parts = [];
+    if (d.dishes.staple) parts.push(d.dishes.staple);
+    if (d.dishes.meat) parts.push(d.dishes.meat);
+    if (d.dishes.vegetable) parts.push(d.dishes.vegetable);
+    preview = parts.slice(0,2).join(' · ') || '菜单待定';
+  } else {
+    preview = '今日休息';
+  }
+  let expanded = '';
+  if (d.isOpen) {
+    expanded = `<div class="day-card-expanded">`;
+    ['staple','meat','vegetable','soup','other'].forEach(f => {
+      if (d.dishes[f]) {
+        expanded += `<div class="mini-dish"><span>${FIELD_LABELS[f]}：</span>${d.dishes[f]}</div>`;
+      }
+    });
+    if (d.note) expanded += `<div style="font-size:12px;color:#888;margin-top:8px;padding-top:8px;border-top:1px dashed #eee">📝 ${d.note}</div>`;
+    expanded += `</div>`;
+  }
+  return `<div class="day-card" onclick="toggleDayCard(this)" id="card-${key}">
+    <div class="day-card-header">
+      <div class="day-card-name">${d.label}</div>
+      <div class="day-card-date">${d.date}</div>
+      ${status}
+      <span class="expand-icon">▼</span>
+    </div>
+    <div class="day-card-preview">${preview}</div>
+    ${expanded}
+  </div>`;
+}
+
+function toggleDayCard(el) {
+  el.classList.toggle('expanded');
+}
+
+// ===== 密码验证 =====
+function openChefLogin() {
+  document.getElementById('pinInput').value = '';
+  document.getElementById('pinError').style.display = 'none';
+  document.getElementById('pinInput').classList.remove('error');
+  document.getElementById('pinModal').classList.add('show');
+  setTimeout(() => document.getElementById('pinInput').focus(), 300);
+}
+function closePinModal(e) {
+  if (!e || e.target === document.getElementById('pinModal')) {
+    document.getElementById('pinModal').classList.remove('show');
+  }
+}
+async function verifyPin() {
+  const pwd = document.getElementById('pinInput').value;
+  if (!pwd) return;
+  try {
+    const r = await fetch('/api/verify', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ password: pwd })
+    });
+    if (r.ok) {
+      verifiedPassword = pwd;
+      document.getElementById('pinModal').classList.remove('show');
+      openChefEditor();
+    } else {
+      document.getElementById('pinError').style.display = 'block';
+      document.getElementById('pinInput').classList.add('error');
+      document.getElementById('pinInput').value = '';
+      document.getElementById('pinInput').focus();
+    }
+  } catch(e) {
+    showToast('网络错误，请重试');
+  }
+}
+
+// ===== 厨师编辑器 =====
+function openChefEditor() {
+  renderDayTabs();
+  renderAllEditors();
+  loadSettingsFields();
+  document.getElementById('chefModal').classList.add('show');
+}
+function closeChefModal(e) {
+  if (!e || e.target === document.getElementById('chefModal')) {
+    document.getElementById('chefModal').classList.remove('show');
+  }
+}
+
+function renderDayTabs() {
+  const el = document.getElementById('dayTabs');
+  el.innerHTML = DAY_KEYS.map((k, i) => {
+    const d = menuData?.days?.[k];
+    const isClosed = d && !d.isOpen;
+    return `<div class="day-tab ${i===activeDayIndex?'active':''} ${isClosed?'closed-tab':''}" 
+      onclick="switchDay(${i})">${DAY_LABELS[i]}</div>`;
+  }).join('');
+}
+
+function switchDay(idx) {
+  activeDayIndex = idx;
+  document.querySelectorAll('.day-tab').forEach((el,i) => {
+    el.classList.toggle('active', i === idx);
+  });
+  document.querySelectorAll('.day-editor').forEach((el,i) => {
+    el.style.display = i === idx ? 'block' : 'none';
+  });
+}
+
+function renderAllEditors() {
+  const el = document.getElementById('dayEditors');
+  el.innerHTML = DAY_KEYS.map((k, i) => {
+    const d = menuData?.days?.[k] || {
+      date: '', label: DAY_LABELS[i], isOpen: true,
+      lunchTime: '11:30-13:00',
+      dishes: {staple:'',meat:'',vegetable:'',soup:'',other:''}, note: ''
+    };
+    return `<div class="day-editor" style="display:${i===activeDayIndex?'block':'none'}">
+      <div class="form-section-title">${d.label} · ${d.date}</div>
+      
+      <div class="toggle-row">
+        <div class="toggle-label">是否供餐</div>
+        <label class="toggle-switch">
+          <input type="checkbox" id="open-${k}" ${d.isOpen?'checked':''} onchange="onOpenToggle('${k}')"/>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+
+      <div id="dishes-${k}" style="${d.isOpen?'':'display:none'}">
+        <div class="form-group">
+          <div class="form-label">⏰ 供餐时间</div>
+          <input type="text" class="form-input" id="time-${k}" 
+            value="${d.lunchTime || '11:30-13:00'}" placeholder="如：11:30-13:00" />
+        </div>
+        ${['staple','meat','vegetable','soup','other'].map(f => `
+        <div class="form-group">
+          <div class="form-label">${ICONS[f]} ${FIELD_LABELS[f]}</div>
+          <input type="text" class="form-input" id="${f}-${k}"
+            value="${d.dishes[f] || ''}"
+            placeholder="${f==='staple'?'米饭 / 馒头 / 面条…':f==='meat'?'如：红烧肉、清蒸鱼（多个用顿号分隔）':f==='vegetable'?'如：炒青菜、番茄炒蛋':f==='soup'?'如：番茄蛋花汤':'其他特色菜品…'}" />
+        </div>`).join('')}
+        <div class="form-group">
+          <div class="form-label">📝 特殊说明（选填）</div>
+          <textarea class="form-textarea" id="note-${k}" placeholder="如：本周有特色烤鱼，欢迎品尝">${d.note||''}</textarea>
+        </div>
+      </div>
+      <div id="closed-note-${k}" style="${d.isOpen?'display:none':''}">
+        <div class="form-group">
+          <div class="form-label">📝 休息原因（选填）</div>
+          <input type="text" class="form-input" id="cnote-${k}" 
+            value="${d.note||''}" placeholder="如：厨师请假、食材采购中" />
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function onOpenToggle(k) {
+  const isOpen = document.getElementById('open-'+k).checked;
+  document.getElementById('dishes-'+k).style.display = isOpen ? 'block' : 'none';
+  document.getElementById('closed-note-'+k).style.display = isOpen ? 'none' : 'block';
+  // 更新 tab 样式
+  const idx = DAY_KEYS.indexOf(k);
+  const tabs = document.querySelectorAll('.day-tab');
+  if (tabs[idx]) tabs[idx].classList.toggle('closed-tab', !isOpen);
+}
+
+// ===== 保存菜单 =====
+async function saveMenu() {
+  const menu = { weekId: menuData?.weekId || getCurrentWeekId(), days: {} };
+  DAY_KEYS.forEach((k, i) => {
+    const isOpen = document.getElementById('open-'+k)?.checked ?? true;
+    const d = menuData?.days?.[k] || {};
+    menu.days[k] = {
+      date: d.date || '',
+      label: DAY_LABELS[i],
+      isOpen,
+      lunchTime: document.getElementById('time-'+k)?.value || '11:30-13:00',
+      dishes: {
+        staple: document.getElementById('staple-'+k)?.value || '',
+        meat: document.getElementById('meat-'+k)?.value || '',
+        vegetable: document.getElementById('vegetable-'+k)?.value || '',
+        soup: document.getElementById('soup-'+k)?.value || '',
+        other: document.getElementById('other-'+k)?.value || ''
+      },
+      note: isOpen
+        ? (document.getElementById('note-'+k)?.value || '')
+        : (document.getElementById('cnote-'+k)?.value || '')
+    };
+  });
+  document.getElementById('savingOverlay').classList.add('show');
+  try {
+    const r = await fetch('/api/menu', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ password: verifiedPassword, menu })
+    });
+    const result = await r.json();
+    if (r.ok) {
+      menuData = menu;
+      menuData.updatedAt = result.updatedAt;
+      menuData.isEmpty = false;
+      document.getElementById('chefModal').classList.remove('show');
+      updateWeekLabel();
+      renderEmployeeView();
+      showToast('✅ 菜单已保存，钉钉通知已发送！');
+    } else {
+      showToast('❌ ' + (result.error || '保存失败'));
+    }
+  } catch(e) {
+    showToast('网络错误，请重试');
+  }
+  document.getElementById('savingOverlay').classList.remove('show');
+}
+
+function getCurrentWeekId() {
+  const now = new Date();
+  const startOfYear = new Date(now.getFullYear(), 0, 1);
+  const dayOfWeek = startOfYear.getDay() || 7;
+  const startOfFirstWeek = new Date(startOfYear);
+  if (dayOfWeek !== 1) startOfFirstWeek.setDate(startOfYear.getDate() - dayOfWeek + 1);
+  const weekNum = Math.ceil(((now - startOfFirstWeek) / 86400000 + 1) / 7);
+  return `${now.getFullYear()}-W${String(weekNum).padStart(2,'0')}`;
+}
+
+// ===== 设置 =====
+function loadSettingsFields() {
+  fetch('/api/public-config').then(r=>r.json()).then(cfg => {
+    document.getElementById('settingName').value = cfg.restaurantName || '';
+  });
+}
+async function saveSettings() {
+  const name = document.getElementById('settingName').value;
+  const webhook = document.getElementById('settingWebhook').value;
+  const newPwd = document.getElementById('settingPassword').value;
+  try {
+    const r = await fetch('/api/config', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        password: verifiedPassword,
+        restaurantName: name,
+        dingTalkWebhook: webhook,
+        newPassword: newPwd || undefined
+      })
+    });
+    const res = await r.json();
+    if (r.ok) {
+      if (newPwd) verifiedPassword = newPwd;
+      if (name) document.getElementById('restaurantTitle').textContent = '🍽️ ' + name;
+      document.getElementById('settingPassword').value = '';
+      showToast('✅ 设置已保存');
+    } else {
+      showToast('❌ ' + res.error);
+    }
+  } catch(e) { showToast('保存失败'); }
+}
+
+// ===== Webhook 帮助 =====
+function showWebhookHelp() {
+  document.getElementById('webhookModal').classList.add('show');
+}
+function closeWebhookModal(e) {
+  if (!e || e.target === document.getElementById('webhookModal')) {
+    document.getElementById('webhookModal').classList.remove('show');
+  }
+}
+
+// ===== Toast =====
+let toastTimer;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>
